@@ -9,6 +9,7 @@ import {
 import { blogPosts } from "@/lib/marketing/blog";
 import { ODOO_GUIDES } from "@/lib/marketing/odoo-guides";
 import { PRIMARY_INDUSTRY_SLUGS } from "@/lib/marketing/industry-verticals";
+import { ANSWER_PAGES, ANSWERS_HUB_PATH, answerPath } from "@/lib/marketing/ai-answers";
 
 export type SitemapPathEntry = {
   path: string;
@@ -30,6 +31,9 @@ const PRIORITY: Record<string, number> = {
 
 function priorityFor(path: string): number {
   if (path in PRIORITY) return PRIORITY[path];
+  if (path === ANSWERS_HUB_PATH) return 0.85;
+  if (path.startsWith(`${ANSWERS_HUB_PATH}/`)) return 0.8;
+  if (path === "/help/romania-fiscalnet") return 0.8;
   if (path.startsWith("/compare/")) return 0.75;
   if (path === COMPARE_HUB_PATH) return 0.8;
   if (path.startsWith("/industries/romania")) return 0.85;
@@ -65,6 +69,8 @@ export function allSitemapPaths(): SitemapPathEntry[] {
     ...HELP_ARTICLES.map((a) => `/help/${a.slug}`),
     "/help/romania-fiscalnet",
     "/help/romania-efactura",
+    ANSWERS_HUB_PATH,
+    ...ANSWER_PAGES.map((p) => answerPath(p.slug)),
     ...blogPosts.map((post) => `/blog/${post.slug}`),
   ]);
 

@@ -9,6 +9,7 @@ import { getMarketingLocale } from "@/lib/marketing/locale-server";
 import { marketingOpenGraphLocale } from "@/lib/marketing/locale";
 import { getMarketingMessages } from "@/lib/marketing/i18n";
 import { getHomepageContent } from "@/lib/marketing/homepage-content";
+import { homeFaqPages } from "@/lib/marketing/ai-answers";
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getMarketingLocale();
@@ -32,7 +33,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const locale = await getMarketingLocale();
-  if (locale === "ro") return <ClaudeMarketingShellAuth><DesignHome /></ClaudeMarketingShellAuth>;
+  if (locale === "ro") {
+    // Same questions and answers as the FAQ section rendered by DesignHome.
+    const roFaq = homeFaqPages().map((page) => ({ question: page.question, answer: page.answer }));
+    return <ClaudeMarketingShellAuth><JsonLd data={faqJsonLd(roFaq)} /><DesignHome /></ClaudeMarketingShellAuth>;
+  }
   const faq = getHomepageContent(locale).faq;
 
   return (

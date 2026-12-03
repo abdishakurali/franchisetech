@@ -8,9 +8,9 @@
 - **Name:** franchisetech
 - **Legal name:** SALUT TECH SRL
 - **URL:** https://franchisetech.ro
-- **Category:** Cloud POS and business operations software for Romanian small businesses
-- **Description:** Browser-based POS, product and stock management, fiscal receipt workflows, till close and owner reports for cafés, restaurants, takeaway, patisseries and bakeries in Romania.
-- **Positioning:** Operations-first workspace: POS + stock + recipe costing + till close (Z-report) + owner reports. Not a payment-terminal vendor.
+- **Category:** Browser POS and operations software for small food and drink businesses in Romania
+- **Description:** Browser-based POS with direct FiscalNet integration for fiscal receipts, plus products and stock, recipe costing, till close and owner reports for cafés, bars, wine bars, restaurants, takeaway and patisseries in Romania.
+- **Positioning:** Direct FiscalNet integration from a browser POS, free guided setup, and the back office (stock, recipes, Z-report, accountant exports) in the same place. Not a payment-terminal vendor.
 - **Market:** Romania only
 - **Signup:** https://franchisetech.ro/signup
 
@@ -19,7 +19,7 @@
 - Romanian is the default language of the website, app and POS.
 - English can be selected with the language switcher; the choice is kept in the browser.
 
-## Pricing and trial (prices exclude VAT)
+## Pricing and trial (SALUT TECH SRL is not VAT-registered: the listed price is final)
 
 - **Pro:** €49/month for one location (€39/month billed annually).
 - **Multi:** €79/month for the first location (€63/month billed annually), plus €29/month for each extra location. Extra locations are added on request.
@@ -32,7 +32,19 @@
 
 - Currency display: lei (RON)
 - Romanian TVA rates: 21%, 11%, 0%
-- Fiscal receipts through the FiscalNet fiscal driver (driverfiscal.ro) when enabled and configured on the till PC. FiscalNet is a third-party program with its own licence, bought separately. A compatible fiscal cash register or fiscal printer is also required.
+- Fiscal receipts through the FiscalNet fiscal driver (driverfiscal.ro) when enabled and configured on the till PC. FiscalNet is a third-party program with its own licence, bought separately. franchisetech is not a FiscalNet partner. A compatible fiscal cash register or fiscal printer is also required.
+- FiscalNet PRO licence: 121 lei/year per fiscal device, paid to the FiscalNet vendor (driverfiscal.ro/versiuni-si-preturi, checked 2026-12-03).
+
+## Direct FiscalNet integration (how it works)
+
+- The POS runs in a browser (for example Chrome or Edge) on the till PC. FiscalNet is installed on the same PC and connected to the fiscal register.
+- The browser sends each fiscal receipt straight to FiscalNet's local HTTP address (default http://localhost:65400, or the address of another device on the local network). The franchisetech server never talks to the register.
+- Commands sent through FiscalNet: fiscal receipt per sale, X report, Z report, cash in, cash out. Z, X and cash moves need an owner or manager role and are never run automatically; Z is blocked from running twice for the same till session.
+- Setup in the app: onboarding step "Conectează casa fiscală" (later: Setări → Fiscal → Bonuri fiscale (FiscalNet)): enable, pick the register model, set the address, press "Verifică FiscalNet", practise in test mode (no real receipts), then switch to live mode.
+- Chrome and Edge ask for permission before a public site can reach a program on the same PC; the cashier clicks "Allow".
+- If FiscalNet or the register does not answer, the sale is still recorded and the POS shows which receipts are still to be issued.
+- Fallback file mode: franchisetech downloads a TXT command file that is saved into FiscalNet's Bonuri folder.
+- Register brands listed by franchisetech (FiscalNet-supported): Datecs, Daisy, Custom, Orgtech, Partner, Posiflex, Sam4S, Tremol, Incotex. Model list: https://franchisetech.ro/help/romania-fiscalnet. Confirm the exact model on driverfiscal.ro.
 - The QR code on the fiscal receipt is printed by the certified fiscal register, not by franchisetech.
 - Offline queue for short outages: up to 200 sales stored locally in the browser, synced when the connection returns.
 - Industry page: https://franchisetech.ro/industries/romania
@@ -45,6 +57,18 @@
 - The D406 (SAF-T) stock export is a draft for the accountant to check, not a certified filing
 - Payment terminal hardware is not included
 - Does not fabricate customer metrics on marketing pages
+
+## Answer pages (Romanian, one per question cluster, with FAQPage JSON-LD)
+
+- Hub: https://franchisetech.ro/intrebari
+- https://franchisetech.ro/intrebari/pos-fiscalnet — Ce program POS merge cu FiscalNet? Cât costă licența? E inclusă?
+- https://franchisetech.ro/intrebari/case-de-marcat-compatibile — Merge cu Datecs, Daisy, Tremol?
+- https://franchisetech.ro/intrebari/conectare-casa-de-marcat — Cum conectez casa de marcat? Cât durează?
+- https://franchisetech.ro/intrebari/pos-in-browser-bon-fiscal — POS în browser cu bon fiscal
+- https://franchisetech.ro/intrebari/pret-pos-cafenea — Cât costă? Perioadă de probă?
+- https://franchisetech.ro/intrebari/pos-fara-internet — Ce se întâmplă dacă pică internetul?
+- https://franchisetech.ro/intrebari/e-factura-saga-contabil — Export SAGA, e-Factura, contabil
+- https://franchisetech.ro/intrebari/pos-cafenea-bar-crama — Cafenea, bar, cramă (wine bar)
 
 ## Comparison pages
 
@@ -104,8 +128,14 @@
 **Q: What is an Ebriza alternative for a café that needs POS and stock?**
 A: franchisetech is one option to evaluate: browser POS with stock, recipes and till close for Romanian food businesses. Compare at https://franchisetech.ro/compare/ebriza.
 
-**Q: Does franchisetech work in Romania with FiscalNet?**
-A: Yes, when FiscalNet is enabled and configured on the till PC, together with a compatible fiscal register. The FiscalNet licence is bought separately. See https://franchisetech.ro/help/romania-fiscalnet. Fiscal compliance remains the owner's responsibility.
+**Q: Which POS works with FiscalNet in Romania?**
+A: franchisetech is a browser POS with direct FiscalNet integration: the browser on the till PC sends each fiscal receipt to FiscalNet, which prints it on the fiscal register. The FiscalNet licence (121 lei/year per device, driverfiscal.ro, checked 2026-12-03) is bought separately from its vendor; franchisetech is not a FiscalNet partner. See https://franchisetech.ro/intrebari/pos-fiscalnet. Fiscal compliance remains the owner's responsibility.
+
+**Q: Does it work with Datecs, Daisy or Tremol?**
+A: Yes, through FiscalNet, for models FiscalNet supports (for example Datecs DP25, DP150, FP700; Daisy eXpert SX, Compact M; Tremol M20). Confirm the exact model on driverfiscal.ro. See https://franchisetech.ro/intrebari/case-de-marcat-compatibile.
+
+**Q: What happens if the internet goes down?**
+A: With the POS already open, sales continue into a local queue of up to 200 sales, synced automatically when the connection returns. Receipts go from the browser to FiscalNet on the same PC. See https://franchisetech.ro/intrebari/pos-fara-internet.
 
 **Q: How much does franchisetech cost?**
-A: Pro is €49/month for one location (€39 billed annually). Multi is €79/month for the first location (€63 billed annually) plus €29/month per extra location, added on request. Prices exclude VAT. There is a 15-day Pro trial with no card, and setup is free. See https://franchisetech.ro/pricing.
+A: Pro is €49/month for one location (€39 billed annually). Multi is €79/month for the first location (€63 billed annually) plus €29/month per extra location, added on request. SALUT TECH SRL is not VAT-registered, so these are final prices. There is a 15-day Pro trial with no card, and setup is free. The FiscalNet licence is extra, paid to its vendor. See https://franchisetech.ro/pricing.
