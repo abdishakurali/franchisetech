@@ -6,6 +6,11 @@ import { HELP_CATEGORIES, HELP_ARTICLES } from "@/lib/help/articles";
 import { getMarketingLocale } from "@/lib/marketing/locale-server";
 import { Search } from "lucide-react";
 
+// Guides that live on their own page instead of in HELP_ARTICLES.
+const STANDALONE_GUIDES: Record<string, { href: string }> = {
+  romania: { href: "/help/romania-fiscalnet" },
+};
+
 export const metadata: Metadata = {
   title: "Centru de ajutor: ghiduri pas cu pas",
   description: "Ghiduri pas cu pas pentru franchisetech: POS, gestiunea stocului, rapoarte, costul rețetelor și închiderea zilei.",
@@ -69,12 +74,16 @@ export default async function HelpPage() {
       <section className="max-w-6xl mx-auto px-4 py-16">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {HELP_CATEGORIES.map((cat) => {
-            const count = HELP_ARTICLES.filter((a) => a.category === cat.id).length;
+            const listed = HELP_ARTICLES.filter((a) => a.category === cat.id).length;
+            const standalone = STANDALONE_GUIDES[cat.id];
+            const count = listed + (standalone ? 1 : 0);
+            // A card reading "0 ghiduri" made the help centre look empty (e2e 2026-12-05).
+            if (count === 0) return null;
             const label = locale === "ro" ? cat.labelRo ?? cat.label : cat.label;
             return (
               <Link
                 key={cat.id}
-                href={`#${cat.id}`}
+                href={listed > 0 ? `#${cat.id}` : standalone!.href}
                 className="group flex flex-col gap-2 rounded-xl border border-border bg-card p-5 hover:border-brass/40 hover:shadow-md transition-all"
               >
                 <span className="text-3xl">{cat.icon}</span>

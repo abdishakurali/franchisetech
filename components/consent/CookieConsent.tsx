@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CONSENT_EVENT, CONSENT_OPEN_EVENT, openConsentSettings, readConsent, writeConsent, type Consent } from "@/lib/consent";
 import { MARKETING_LOCALE_COOKIE } from "@/lib/marketing/locale";
 
@@ -58,6 +58,28 @@ export function CookieConsent({ ids }: { ids: ThirdPartyIds }) {
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, onOpen);
   }, []);
 
+  // The banner is fixed to the bottom of the screen. On a phone it covered the
+  // signup button ("Creați contul") and the hero CTA (e2e check 2026-12-05).
+  // While it is open, reserve its height at the end of the page so every
+  // button can be scrolled above it.
+  const bannerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!open || !el) return;
+    const body = document.body;
+    const previous = body.style.paddingBottom;
+    const apply = () => {
+      body.style.paddingBottom = `${Math.ceil(el.getBoundingClientRect().height)}px`;
+    };
+    apply();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(apply);
+    observer?.observe(el);
+    return () => {
+      observer?.disconnect();
+      body.style.paddingBottom = previous;
+    };
+  }, [open]);
+
   function choose(value: Consent) {
     writeConsent(value);
     setReopened(false);
@@ -70,8 +92,8 @@ export function CookieConsent({ ids }: { ids: ThirdPartyIds }) {
     <>
       {consent === "all" ? <AnalyticsScripts ids={ids} /> : null}
       {open ? (
-        <div role="dialog" aria-modal="false" aria-label={t.label} lang={open ? pageLocale(pathname) : "ro"} className="fixed inset-x-0 bottom-0 z-[100] p-3 sm:p-4">
-          <div className="mx-auto flex max-w-4xl flex-col gap-3 rounded-xl border border-black/10 bg-white p-4 text-sm leading-6 text-[#2b2b28] shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:flex-row sm:items-center sm:gap-5">
+        <div role="dialog" aria-modal="false" aria-label={t.label} lang={open ? pageLocale(pathname) : "ro"} ref={bannerRef} className="fixed inset-x-0 bottom-0 z-[100] p-2 sm:p-4">
+          <div className="mx-auto flex max-w-4xl flex-col gap-2 rounded-xl border border-black/10 bg-white p-3 text-[13px] leading-5 sm:gap-3 sm:p-4 sm:text-sm sm:leading-6 text-[#2b2b28] shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:flex-row sm:items-center sm:gap-5">
             <p className="flex-1">
               {t.text}{" "}
               <Link href="/cookies" className="font-medium underline underline-offset-2">{t.policy}</Link>.
