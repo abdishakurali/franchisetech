@@ -1,4 +1,5 @@
 import { perfSteps } from "@/lib/perf/timing";
+import { isSessionFromEarlierBusinessDay } from "@/lib/pos/stale-session";
 import type { BrowserFiscalConfig } from "@/lib/fiscalnet/browser";
 import { isFiscalNetActive } from "@/lib/fiscalnet/eligibility";
 import { DEFAULT_VAT_GROUPS, DEFAULT_PAYMENT_TYPE_MAP } from "@/lib/fiscalnet/types";
@@ -82,6 +83,13 @@ export default async function PosPage({ searchParams }: { searchParams?: Promise
       .limit(1)
       .maybeSingle(),
   ]);
+  // Same round trip as the session queries: the org's business-day cutoff for the stale-session warning.
+  const cutoffQuery = supabase
+    .from("organisations")
+    .select("business_day_cutoff_time")
+    .eq("id", orgId)
+    .maybeSingle()
+    .then(({ data }) => (data?.business_day_cutoff_time as string | null | undefined) ?? null, () => null);
   const { locale, t } = await getAppLocaleAndText(countryCode, profileLocale);
   const userRole = membership.role as string;
   const canManage = canManagePos(userRole);
@@ -186,6 +194,12 @@ export default async function PosPage({ searchParams }: { searchParams?: Promise
   perf.mark("org_and_sessions");
 
   const openSession = sessionData ?? null;
+  // Display-only: warn when the open session began in an earlier business day (lib/pos/stale-session.ts).
+  const businessDayCutoff = await cutoffQuery;
+  const staleSessionOpenedAt =
+    openSession?.opened_at && isSessionFromEarlierBusinessDay(openSession.opened_at, new Date(), businessDayCutoff)
+      ? (openSession.opened_at as string)
+      : null;
 
   const shouldPrefetchRegister = Boolean(openSession) && (!features.tableService || Boolean(tabIdParam) || quickSale);
   const earlyCatalogQueries = shouldPrefetchRegister ? Promise.all([
@@ -564,6 +578,7 @@ export default async function PosPage({ searchParams }: { searchParams?: Promise
         paymentMethods={methods ?? []}
         sessionId={openSession.id}
         fiscalZReportDone={Boolean(openSession?.fiscal_z_report_done)}
+        staleSessionOpenedAt={staleSessionOpenedAt}
         customers={(customers ?? []) as never}
         recentTransactions={(recentTransactions ?? []) as never}
         fiscalNet={fiscalNet}

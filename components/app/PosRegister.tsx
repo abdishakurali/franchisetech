@@ -770,6 +770,7 @@ function orderTypeLabel(type: string, t: ReturnType<typeof usePosI18n>["t"]): st
 function PosRegisterInner({
   products, categories, paymentMethods, sessionId, customers = [], recentTransactions = [], summary, fiscalNet = null, currency = "EUR", orgName = "", userName = "", sgrEnabled = false, sgrProduct = null,
   isRO = false, fiscalZReportDone: initialZReportDone = false,
+  staleSessionOpenedAt = null,
   vatRateGroupMap = {},
   features = {},
   activeTab = null,
@@ -800,6 +801,8 @@ function PosRegisterInner({
   sgrProduct?: Product | null;
   /** Whether Z report was already run in this POS session */
   fiscalZReportDone?: boolean;
+  /** opened_at of the open session when it began in an earlier business day (lib/pos/stale-session.ts); null otherwise */
+  staleSessionOpenedAt?: string | null;
   /** Romania FiscalNet: maps numeric VAT rate → fiscalnet_vat_group code from vat_rates table */
   vatRateGroupMap?: Record<number, number>;
   features?: {
@@ -1746,6 +1749,29 @@ function PosRegisterInner({
             {t.newSale}
           </Button>
         </div>
+        {staleSessionOpenedAt && (
+          <div role="alert" className="shrink-0 border-b border-attention/25 bg-attention/10 px-3 py-2 text-sm text-attention sm:px-4">
+            <p className="font-medium">
+              {`Casa este deschisă din ${new Intl.DateTimeFormat("ro-RO", { dateStyle: "long", timeZone: RO_TIME_ZONE }).format(new Date(staleSessionOpenedAt))}.`}
+            </p>
+            <p className="mt-0.5 text-xs">
+              {canManage
+                ? "Închideți casa zilei trecute înainte de vânzările de azi, ca totalul zilei să fie corect și raportul Z să poată fi făcut din nou."
+                : "Rugați managerul să închidă casa zilei trecute înainte de vânzările de azi."}
+            </p>
+            {canManage && (
+              <Button
+                type="button"
+                variant="outline"
+                className="mt-2 h-10 gap-2 border-attention/30 bg-card text-attention"
+                onClick={() => setCloseTillDialogOpen(true)}
+              >
+                <LockKeyhole className="h-4 w-4" />
+                {t.closeTill}
+              </Button>
+            )}
+          </div>
+        )}
         {/* Products toolbar */}
         <div className="shrink-0 space-y-2 border-b border-border px-3 py-2 sm:px-4">
           {showCatalogOfflineBanner && (
@@ -1972,11 +1998,15 @@ function PosRegisterInner({
                       if (fnRes.ok) captureClientEvent("raport_z_generated", { source: "fiscalnet_browser" });
                       setZReportDone(true);
                       setSaleStatus({ ok: fnRes.ok, msg: fnRes.ok ? t.zReportSent(fnRes.message) : `FiscalNet: ${fnRes.message}` });
+                      // The Z report ends the fiscal day; the app's till session must be closed too,
+                      // or the next day's sales join this session and its Z item stays disabled.
+                      if (fnRes.ok && canManage) setCloseTillDialogOpen(true);
                     } else {
                       const downloaded = res.ok && fiscalActive ? await downloadFiscalPayload(res, "z_report", fiscalActive) : false;
                       if (fiscalActive && res.filename && res.content) setLastFiscalTxt({ filename: res.filename, content: res.content });
                       if (res.ok) setZReportDone(true);
                       if (res.ok) captureClientEvent("raport_z_generated", { source: "fiscalnet_file_or_mock" });
+                      if (res.ok && canManage) setCloseTillDialogOpen(true);
                       setSaleStatus({ ok: res.ok, msg: downloaded ? t.zReportDownloaded : res.message });
                     }
                     setTimeout(() => setSaleStatus(null), 4000);

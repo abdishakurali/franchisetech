@@ -47,7 +47,7 @@ export function addCalendarDays(year: number, month: number, day: number, delta:
   return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
 }
 
-function parseCutoff(time?: string | null) {
+export function parseCutoff(time?: string | null) {
   const match = String(time || "04:00").match(/^(\d{1,2}):(\d{2})/);
   if (!match) return { hour: 4, minute: 0 };
   const hour = Math.min(23, Math.max(0, Number(match[1])));
@@ -55,7 +55,7 @@ function parseCutoff(time?: string | null) {
   return { hour, minute };
 }
 
-function zonedDateTimeUtc(
+export function zonedDateTimeUtc(
   year: number,
   month: number,
   day: number,
