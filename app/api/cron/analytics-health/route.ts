@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { analyticsHealthState, shouldSendAnalyticsAlert } from "@/lib/analytics/health";
+import {
+  analyticsHealthState,
+  analyticsSilenceWindowStart,
+  shouldSendAnalyticsAlert,
+} from "@/lib/analytics/health";
 import { createServiceClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +24,18 @@ async function runAnalyticsHealth(req: NextRequest) {
     .eq("source", "posthog")
     .maybeSingle();
   const lastSuccessAt = previous?.last_success_at ?? null;
-  const state = analyticsHealthState({ lastSuccessAt });
+  // Silence alone is not a fault: on a day with no sale and no signup no
+  // server event is due. Only alert when activity happened but no event
+  // reached PostHog (12 false 503s and alert emails between 22 Nov and
+  // 17 Dec 2026 were all quiet days).
+  const since = analyticsSilenceWindowStart(new Date(now)).toISOString();
+  const [sales, signups] = await Promise.all([
+    service.from("pos_transactions").select("id", { count: "exact", head: true }).gte("sold_at", since),
+    service.from("organisations").select("id", { count: "exact", head: true }).gte("created_at", since),
+  ]);
+  const activityCount =
+    sales.error || signups.error ? null : (sales.count ?? 0) + (signups.count ?? 0);
+  const state = analyticsHealthState({ lastSuccessAt, activityCount });
   await service.from("analytics_health_checks").upsert({
     source: "posthog",
     last_attempt_at: now,
@@ -39,7 +54,7 @@ async function runAnalyticsHealth(req: NextRequest) {
     });
   }
 
-  return NextResponse.json({ state, lastSuccessAt }, { status: state === "alert" ? 503 : 200 });
+  return NextResponse.json({ state, lastSuccessAt, activityCount }, { status: state === "alert" ? 503 : 200 });
 }
 
 export const GET = runAnalyticsHealth;
