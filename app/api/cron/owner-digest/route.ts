@@ -85,6 +85,8 @@ async function runOwnerDigest(req: NextRequest) {
 
   const { data: orgs, error: fetchError } = await supabase.rpc("get_owner_digest_orgs");
   if (fetchError) {
+    // Leaves a log line: the one 500 on 13 Dec 2026 left none to diagnose.
+    console.error("[owner-digest] get_owner_digest_orgs failed", { code: fetchError.code, message: fetchError.message });
     return NextResponse.json({ error: fetchError.message }, { status: 500 });
   }
 
